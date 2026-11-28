@@ -239,3 +239,4 @@ namespace Lab10ParallelArrays
     }
 }
 
+
