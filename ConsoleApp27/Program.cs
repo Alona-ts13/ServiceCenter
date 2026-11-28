@@ -1,206 +1,240 @@
 ﻿using System;
-using System.Text;
+using System.Globalization;
 
-namespace ServiceCenter
+namespace Lab10ParallelArrays
 {
     internal class Program
     {
-        static void Main(string[] args)
+        const int Capacity = 100;
+
+        static int[] ids = new int[Capacity];
+        static string[] titles = new string[Capacity];
+        static string[] categories = new string[Capacity];
+        static int[] quantities = new int[Capacity];
+        static double[] prices = new double[Capacity];
+        static bool[] available = new bool[Capacity];
+
+        static int count = 0;
+        static int nextId = 1;
+
+        static void Main()
         {
-            Console.OutputEncoding = Encoding.UTF8;
-            Console.InputEncoding = Encoding.UTF8;
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            Console.InputEncoding = System.Text.Encoding.UTF8;
 
-            bool running = true;
-
-            while (running)
+            while (true)
             {
-                ShowMenu();
-                string choice = Console.ReadLine();
-                Console.WriteLine();
+                Console.WriteLine("\n=== Меню ===");
+                Console.WriteLine("1. Додати запис");
+                Console.WriteLine("2. Показати всі записи");
+                Console.WriteLine("3. Заповнити 6 тестовими записами");
+                Console.WriteLine("0. Вихід");
 
-                switch (choice)
+                int choice = ReadInt("Оберіть пункт: ", 0, 3);
+
+                if (choice == 1)
                 {
-                    case "1": ShowAbout(); Pause(); break;
-                    case "2": RunCostTable(); Pause(); break;
-                    case "3": RunWorkloadTable(); Pause(); break;
-                    case "0": running = false; break;
-                    default:
-                        Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                    AddRecord();
+                }
+                else if (choice == 2)
+                {
+                    PrintRecordsTable();
+                }
+                else if (choice == 3)
+                {
+                    SeedSampleRecords();
+                }
+                else if (choice == 0)
+                {
+                    break;
                 }
             }
         }
 
-        // 1. Виведення головного меню
-        static void ShowMenu()
+        static void AddRecord()
         {
-            Console.Clear();
-            Console.WriteLine("=== Сервісний центр ===");
-            Console.WriteLine("1 — Про програму та сутність");
-            Console.WriteLine("2 — Таблиця вартості ремонту (табулювання)");
-            Console.WriteLine("3 — Завантаження майстрів за тиждень");
-            Console.WriteLine("0 — Вихід");
-            Console.Write("Ваш вибір: ");
+            if (count == Capacity)
+            {
+                Console.WriteLine("Сховище заповнене.");
+                return;
+            }
+
+            string title = ReadNonEmptyText("Назва: ");
+            string category = ReadNonEmptyText("Категорія: ");
+            int quantity = ReadInt("Кількість (0-10000): ", 0, 10000);
+            double price = ReadDouble("Ціна (0-1000000): ", 0, 1000000);
+            bool isAvailable = ReadYesNo("Наявність (так/ні): ");
+
+            ids[count] = nextId;
+            titles[count] = title;
+            categories[count] = category;
+            quantities[count] = quantity;
+            prices[count] = price;
+            available[count] = isAvailable;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"Додано запис №{ids[count - 1]}.");
         }
 
-        // 2. Пауза перед поверненням у меню
-        static void Pause()
+        static void PrintRecordsTable()
         {
-            Console.WriteLine();
-            Console.Write("Натисніть Enter, щоб повернутися в меню...");
-            Console.ReadLine();
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4} {"Назва",-24} {"Категорія",-16} {"К-сть",6} {"Ціна",10} {"Наявність",10}");
+
+            for (int i = 0; i < count; i++)
+            {
+                string statusText = available[i] ? "так" : "ні";
+                Console.WriteLine($"{ids[i],4} {titles[i],-24} {categories[i],-16} {quantities[i],6} {prices[i],10:F2} {statusText,10}");
+            }
+
+            double averagePrice = CalculateAveragePrice(prices, count);
+            Console.WriteLine($"\nЗаписів: {count}.");
+            Console.WriteLine($"Середня ціна: {averagePrice:F2}.");
         }
 
-        // 3. Інформація про тему, сутність та поля (Рівень А, п. 2)
-        static void ShowAbout()
+        static void SeedSampleRecords()
         {
-            Console.WriteLine("=== Про програму ===");
-            Console.WriteLine("Тема проєкту: Автоматизація обліку сервісного центру");
-            Console.WriteLine("Основна сутність: Замовлення на ремонт (RepairOrder)");
-            Console.WriteLine("Поля сутності та їхні типи:");
-            Console.WriteLine(" - orderId (int) — унікальний номер замовлення;");
-            Console.WriteLine(" - deviceName (string) — назва або модель пристрою;");
-            Console.WriteLine(" - workHours (double) — витрачений час майстра (у годинах);");
-            Console.WriteLine(" - hourlyRate (double) — вартість години роботи майстра (грн);");
-            Console.WriteLine(" - partsCost (double) — вартість використаних запчастин (грн);");
-            Console.WriteLine(" - isCompleted (bool) — статус виконання замовлення.");
+            string[] sampleTitles =
+            {
+                "Ноутбук Pro 15",
+                "Миша бездротова",
+                "Монітор 27 дюймів",
+                "Клавіатура механічна",
+                "Вебкамера FullHD",
+                "SSD накопичувач 1TB"
+            };
+            string[] sampleCategories =
+            {
+                "Ноутбуки",
+                "Периферія",
+                "Монітори",
+                "Периферія",
+                "Аксесуари",
+                "Накопичувачі"
+            };
+            int[] sampleQuantities = { 5, 20, 8, 12, 15, 10 };
+            double[] samplePrices = { 34500.0, 850.0, 9200.0, 2400.0, 1650.0, 3100.0 };
+            bool[] sampleAvailable = { true, true, true, false, true, true };
+
+            int added = 0;
+
+            for (int i = 0; i < sampleTitles.Length; i++)
+            {
+                if (count == Capacity)
+                {
+                    Console.WriteLine("Сховище заповнене.");
+                    break;
+                }
+
+                ids[count] = nextId;
+                titles[count] = sampleTitles[i];
+                categories[count] = sampleCategories[i];
+                quantities[count] = sampleQuantities[i];
+                prices[count] = samplePrices[i];
+                available[count] = sampleAvailable[i];
+
+                count++;
+                nextId++;
+                added++;
+            }
+
+            Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
-        // 4. Обчислення вартості ремонту без виведення (Рівень А, п. 3)
-        static double CalculateRepairCost(double hours, double rate, double parts)
+        static double CalculateAveragePrice(double[] itemPrices, int currentCount)
         {
-            return hours * rate + parts;
+            if (currentCount == 0)
+            {
+                return 0.0;
+            }
+
+            double sum = 0.0;
+            for (int i = 0; i < currentCount; i++)
+            {
+                sum += itemPrices[i];
+            }
+
+            return sum / currentCount;
         }
 
-        // 5. Зчитування дробового числа з перевіркою меж (Рівень Б)
-        static double ReadDouble(string prompt, double min, double max)
+        static string ReadNonEmptyText(string prompt)
         {
             while (true)
             {
                 Console.Write(prompt);
                 string input = Console.ReadLine();
-
-                if (!double.TryParse(input, out double value))
+                if (!string.IsNullOrWhiteSpace(input))
                 {
-                    Console.WriteLine("Помилка: введено не число. Спробуйте ще раз.");
-                    continue;
+                    return input.Trim();
                 }
 
-                if (value < min || value > max)
-                {
-                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
-                    continue;
-                }
-
-                return value;
+                Console.WriteLine("Поле не може бути порожнім.");
             }
         }
 
-        // 6. Зчитування цілого числа з перевіркою меж (Рівень Б)
         static int ReadInt(string prompt, int min, int max)
         {
             while (true)
             {
                 Console.Write(prompt);
                 string input = Console.ReadLine();
-
-                if (!int.TryParse(input, out int value))
+                if (int.TryParse(input, out int value) && value >= min && value <= max)
                 {
-                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
-                    continue;
+                    return value;
                 }
 
-                if (value < min || value > max)
+                Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+                if (!string.IsNullOrWhiteSpace(input))
                 {
-                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
-                    continue;
+                    string normalized = input.Trim().Replace(',', '.');
+                    if (double.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out double value)
+                        && value >= min && value <= max)
+                    {
+                        return value;
+                    }
                 }
 
-                return value;
+                Console.WriteLine($"Потрібне число від {min} до {max}.");
             }
         }
 
-        // 7. Підготовка даних та запуск табулювання вартості
-        static void RunCostTable()
+        static bool ReadYesNo(string prompt)
         {
-            Console.WriteLine("=== Розрахунок вартості ремонту ===");
-            double rate = ReadDouble("Введіть ставку майстра за годину (100 - 2000 грн): ", 100, 2000);
-            double parts = ReadDouble("Введіть базову вартість запчастин (0 - 50000 грн): ", 0, 50000);
-            double startHours = ReadDouble("Початкова кількість годин (0.5 - 20): ", 0.5, 20);
-            double endHours = ReadDouble($"Кінцева кількість годин ({startHours} - 40): ", startHours, 40);
-            double step = ReadDouble("Крок зміни годин (0.5 - 5): ", 0.5, 5);
-
-            Console.WriteLine();
-            PrintCostTable(startHours, endHours, step, rate, parts);
-        }
-
-        // 8. Табулювання вартості ремонту за переданими параметрами (Рівень А, п. 4)
-        static void PrintCostTable(double start, double end, double step, double rate, double parts)
-        {
-            if (step <= 0 || start > end)
+            while (true)
             {
-                Console.WriteLine("Некоректні межі або крок табулювання.");
-                return;
-            }
-
-            Console.WriteLine("-----------------------------------------");
-            Console.WriteLine("| Години роботи | Загальна вартість, грн |");
-            Console.WriteLine("-----------------------------------------");
-
-            for (double h = start; h <= end + 0.0001; h += step)
-            {
-                double totalCost = CalculateRepairCost(h, rate, parts);
-                Console.WriteLine($"| {h,13:F1} | {totalCost,22:F2} |");
-            }
-
-            Console.WriteLine("-----------------------------------------");
-        }
-
-        // 9. Підготовка даних для таблиці завантаження
-        static void RunWorkloadTable()
-        {
-            Console.WriteLine("=== Завантаження майстрів за тиждень ===");
-            int mastersCount = ReadInt("Введіть кількість майстрів (1 - 10): ", 1, 10);
-            int daysCount = ReadInt("Введіть кількість робочих днів (1 - 7): ", 1, 7);
-
-            Console.WriteLine();
-            PrintWorkloadTable(mastersCount, daysCount);
-        }
-
-        // 10. Виведення таблиці завантаження майстрів
-        static void PrintWorkloadTable(int mastersCount, int daysCount)
-        {
-            if (mastersCount <= 0 || daysCount <= 0)
-            {
-                Console.WriteLine("Нема чого виводити.");
-                return;
-            }
-
-            Console.Write("Майстер \\ День |");
-            for (int d = 1; d <= daysCount; d++)
-            {
-                Console.Write($" День {d} |");
-            }
-            Console.WriteLine();
-
-            for (int m = 1; m <= mastersCount; m++)
-            {
-                Console.Write($"Майстер #{m,-5} |");
-                for (int d = 1; d <= daysCount; d++)
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+                if (input != null)
                 {
-                    int orders = (m * 2 + d) % 6 + 1;
-                    Console.Write($" {orders,4} зам|");
+                    string normalized = input.Trim().ToLower();
+                    if (normalized == "так" || normalized == "т" || normalized == "yes" || normalized == "y")
+                    {
+                        return true;
+                    }
+                    if (normalized == "ні" || normalized == "н" || normalized == "no" || normalized == "n")
+                    {
+                        return false;
+                    }
                 }
-                Console.WriteLine();
+
+                Console.WriteLine("Введіть «так» або «ні».");
             }
         }
     }
 }
-
-
-
-
-
-
-
