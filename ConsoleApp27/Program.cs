@@ -330,3 +330,4 @@ class Program
         return source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }
+
